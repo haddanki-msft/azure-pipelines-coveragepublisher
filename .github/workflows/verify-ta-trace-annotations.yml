@@ -1,0 +1,73 @@
+name: Verify publish-test-result-action (ta-trace-annotations)
+
+# Tests microsoft/publish-test-result-action at branch users/haddanki/ta-trace-annotations.
+# The action repo is private to the microsoft org, so a user-owned repo cannot reference it with
+# `uses: microsoft/...`. The action is checked out with PTR_ACTION_TOKEN (read access to that repo)
+# and run from the local path.
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/verify-ta-trace-annotations.yml
+  workflow_dispatch:
+    inputs:
+      action-ref:
+        description: 'Branch, tag or SHA of microsoft/publish-test-result-action'
+        required: false
+        default: 'users/haddanki/ta-trace-annotations'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ACTION_REF: ${{ inputs.action-ref || 'users/haddanki/ta-trace-annotations' }}
+    steps:
+      - name: Check action access token
+        env:
+          PTR_ACTION_TOKEN: ${{ secrets.PTR_ACTION_TOKEN }}
+        run: |
+          if [ -z "$PTR_ACTION_TOKEN" ]; then
+            echo "::error::Add repository secret PTR_ACTION_TOKEN with read access to microsoft/publish-test-result-action."
+            exit 1
+          fi
+
+      - name: Check out action
+        uses: actions/checkout@v4
+        with:
+          repository: microsoft/publish-test-result-action
+          ref: ${{ env.ACTION_REF }}
+          token: ${{ secrets.PTR_ACTION_TOKEN }}
+          path: .ptr-action
+          persist-credentials: false
+
+      - name: Publish sample TRX to Azure DevOps
+        id: publish
+        uses: ./.ptr-action
+        with:
+          results-dir: .ptr-action/samples
+          pattern: '*.trx'
+          test-runner: VSTest
+          dry-run: 'false'
+          collection-url: https://dev.azure.com/tfspfcusctest
+          project: TestAI
+          client-id: e627685a-bd2a-49b7-a919-bc71197d019f
+          tenant-id: 72f988bf-86f1-41af-91ab-2d7cd011db47
+          run-title: 'ta-trace-annotations - ${{ github.repository }} - ${{ github.run_id }}'
+
+      - name: Show Azure DevOps run
+        env:
+          PTR_RUN_URL: ${{ steps.publish.outputs.run-url }}
+        run: |
+          if [ -z "$PTR_RUN_URL" ]; then
+            echo "::error::The publisher did not return an Azure DevOps run URL."
+            exit 1
+          fi
+          echo "Azure DevOps run: $PTR_RUN_URL"
