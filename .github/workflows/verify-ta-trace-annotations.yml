@@ -1,9 +1,6 @@
-name: Verify publish-test-result-action (ta-trace-annotations)
+name: Verify ado-publish-test-results action
 
-# Tests microsoft/publish-test-result-action at branch users/haddanki/ta-trace-annotations.
-# The action repo is private to the microsoft org, so a user-owned repo cannot reference it with
-# `uses: microsoft/...`. The action is checked out with PTR_ACTION_TOKEN (read access to that repo)
-# and run from the local path.
+# Tests the public action haddanki-msft/ado-publish-test-results@main by publishing its sample TRX.
 
 on:
   push:
@@ -11,11 +8,6 @@ on:
     paths:
       - .github/workflows/verify-ta-trace-annotations.yml
   workflow_dispatch:
-    inputs:
-      action-ref:
-        description: 'Branch, tag or SHA of microsoft/publish-test-result-action'
-        required: false
-        default: 'users/haddanki/ta-trace-annotations'
 
 permissions:
   contents: read
@@ -27,32 +19,21 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    env:
-      ACTION_REF: ${{ inputs.action-ref || 'users/haddanki/ta-trace-annotations' }}
     steps:
-      - name: Check action access token
-        env:
-          PTR_ACTION_TOKEN: ${{ secrets.PTR_ACTION_TOKEN }}
-        run: |
-          if [ -z "$PTR_ACTION_TOKEN" ]; then
-            echo "::error::Add repository secret PTR_ACTION_TOKEN with read access to microsoft/publish-test-result-action."
-            exit 1
-          fi
-
-      - name: Check out action
+      - name: Check out sample results
         uses: actions/checkout@v4
         with:
-          repository: microsoft/publish-test-result-action
-          ref: ${{ env.ACTION_REF }}
-          token: ${{ secrets.PTR_ACTION_TOKEN }}
-          path: .ptr-action
+          repository: haddanki-msft/ado-publish-test-results
+          ref: main
+          path: .ptr-samples
+          sparse-checkout: samples
           persist-credentials: false
 
       - name: Publish sample TRX to Azure DevOps
         id: publish
-        uses: ./.ptr-action
+        uses: haddanki-msft/ado-publish-test-results@main
         with:
-          results-dir: .ptr-action/samples
+          results-dir: .ptr-samples/samples
           pattern: '*.trx'
           test-runner: VSTest
           dry-run: 'false'
@@ -60,7 +41,7 @@ jobs:
           project: TestAI
           client-id: e627685a-bd2a-49b7-a919-bc71197d019f
           tenant-id: 72f988bf-86f1-41af-91ab-2d7cd011db47
-          run-title: 'ta-trace-annotations - ${{ github.repository }} - ${{ github.run_id }}'
+          run-title: 'ado-publish-test-results - ${{ github.repository }} - ${{ github.run_id }}'
 
       - name: Show Azure DevOps run
         env:
