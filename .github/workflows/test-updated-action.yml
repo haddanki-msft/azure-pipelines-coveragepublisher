@@ -1,0 +1,50 @@
+name: Test updated action (PAT)
+
+# Runs haddanki-msft/ado-publish-test-results@test/updated-action
+# (microsoft/publish-test-result-action main + X-TCM-Action-Ref + Ta trace annotations + action version)
+# against dev.azure.com/haddanki using the ADO_ACCESS_TOKEN secret instead of OIDC.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out sample results
+        uses: actions/checkout@v4
+        with:
+          repository: haddanki-msft/ado-publish-test-results
+          ref: main
+          path: .ptr-samples
+          sparse-checkout: samples
+          persist-credentials: false
+
+      - name: Publish sample TRX to Azure DevOps
+        id: publish
+        uses: haddanki-msft/ado-publish-test-results@14e84dc41cec9f305fff4cf3a4dd9dc2dff7e837 # test/updated-action
+        env:
+          ADO_ACCESS_TOKEN: ${{ secrets.ADO_ACCESS_TOKEN }}
+        with:
+          results-dir: .ptr-samples/samples
+          pattern: '*.trx'
+          test-runner: VSTest
+          dry-run: 'false'
+          collection-url: https://dev.azure.com/haddanki
+          project: MyFirstProject
+          run-title: 'updated-action - ${{ github.repository }} - ${{ github.run_id }}'
+
+      - name: Show Azure DevOps run
+        env:
+          PTR_RUN_URL: ${{ steps.publish.outputs.run-url }}
+        run: |
+          if [ -z "$PTR_RUN_URL" ]; then
+            echo "::error::The publisher did not return an Azure DevOps run URL."
+            exit 1
+          fi
+          echo "Azure DevOps run: $PTR_RUN_URL"
+          echo "### Azure DevOps run: $PTR_RUN_URL" >> "$GITHUB_STEP_SUMMARY"
