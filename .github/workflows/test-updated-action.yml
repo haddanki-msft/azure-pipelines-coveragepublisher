@@ -2,7 +2,7 @@ name: Test updated action (PAT)
 
 # Runs haddanki-msft/ado-publish-test-results@test/updated-action
 # (microsoft/publish-test-result-action main + X-TCM-Action-Ref + Ta trace annotations + action version)
-# against dev.azure.com/haddanki using the ADO_ACCESS_TOKEN secret instead of OIDC.
+# against dev.azure.com/tfspfcusctest/TestAI using the ADO_ACCESS_TOKEN secret instead of OIDC.
 
 on:
   workflow_dispatch:
@@ -34,8 +34,8 @@ jobs:
           pattern: '*.trx'
           test-runner: VSTest
           dry-run: 'false'
-          collection-url: https://dev.azure.com/haddanki
-          project: MyFirstProject
+          collection-url: https://dev.azure.com/tfspfcusctest
+          project: TestAI
           run-title: 'updated-action - ${{ github.repository }} - ${{ github.run_id }}'
 
       - name: Show Azure DevOps run
